@@ -9,7 +9,7 @@ namespace KuleSavunmaOyunu.Concrete
 {
     public class LazerKulesi : Kule
     {
-        public LazerKulesi() : base(fiyat: 350, menzil: 200, hasar: 80, atisHizi: 500)
+        public LazerKulesi() : base(fiyat: 350, menzil: 180, hasar: 45, atisHizi: 800)
         {
         }
 

@@ -36,6 +36,7 @@ namespace KuleSavunmaOyunu
         // Selection
         private Kule secilenKule = null;
         private string secilenKuleTipi = "";
+        private Kule hoveredKule = null; // Mouse ile üzerinde olunan kule
 
         private Image imgEnemy;
         private Image imgArrowTower;
@@ -109,6 +110,7 @@ namespace KuleSavunmaOyunu
             gamePanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(30, 30, 30) };
             gamePanel.Paint += GamePanel_Paint;
             gamePanel.MouseClick += GamePanel_MouseClick;
+            gamePanel.MouseMove += GamePanel_MouseMove;
             typeof(Panel).GetProperty("DoubleBuffered", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(gamePanel, true, null);
 
             this.Controls.Add(gamePanel);
@@ -246,7 +248,7 @@ namespace KuleSavunmaOyunu
             gameTimer.Tick += GameLoop;
             gameTimer.Start();
 
-            spawnerTimer = new Timer { Interval = 3000 }; // Spawn every 3 seconds
+            spawnerTimer = new Timer { Interval = 2000 }; // Spawn every 2 seconds (faster!)
             spawnerTimer.Tick += SpawnerLoop;
             spawnerTimer.Start();
         }
@@ -259,6 +261,31 @@ namespace KuleSavunmaOyunu
 
         private void GamePanel_MouseClick(object sender, MouseEventArgs e)
         {
+            // Sağ tık ile kule yükseltme
+            if (e.Button == MouseButtons.Right)
+            {
+                var tiklanankule = GameManager.Instance.Kuleler
+                    .FirstOrDefault(k => Distance(k.Konum, e.Location) < 30);
+                
+                if (tiklanankule != null)
+                {
+                    if (!tiklanankule.YukseltmeYapilabilirMi)
+                    {
+                        MessageBox.Show($"Bu kule maksimum seviyede! (Seviye {tiklanankule.Seviye})");
+                    }
+                    else if (GameManager.Instance.KuleYukselt(tiklanankule))
+                    {
+                        MessageBox.Show($"Kule yükseltildi! Seviye: {tiklanankule.Seviye}\nHasar: {tiklanankule.Hasar}\nMenzil: {tiklanankule.Menzil}");
+                        UpdateStats();
+                    }
+                    else
+                    {
+                        MessageBox.Show($"Yetersiz Altın! Yükseltme maliyeti: {tiklanankule.YukseltmeMaliyeti}");
+                    }
+                }
+                return;
+            }
+
             if (string.IsNullOrEmpty(secilenKuleTipi)) return;
 
             // Check if placement is valid (not on path, enough gold)
@@ -303,6 +330,19 @@ namespace KuleSavunmaOyunu
             }
         }
 
+        private void GamePanel_MouseMove(object sender, MouseEventArgs e)
+        {
+            // Mouse altındaki kuleyi bul
+            Kule yeniHover = GameManager.Instance.Kuleler
+                .FirstOrDefault(k => Distance(k.Konum, e.Location) < 35);
+            
+            if (yeniHover != hoveredKule)
+            {
+                hoveredKule = yeniHover;
+                gamePanel.Invalidate(); // Yeniden çiz
+            }
+        }
+
         private void SpawnerLoop(object sender, EventArgs e)
         {
             if (GameManager.Instance.OyunBitti) return;
@@ -311,7 +351,7 @@ namespace KuleSavunmaOyunu
 
             if (waveSpawned < waveLimit)
             {
-                var dusman = new Dusman(25 * GameManager.Instance.Dalga + 15, 3 + GameManager.Instance.Dalga, 10 * GameManager.Instance.Dalga);
+                var dusman = new Dusman(35 * GameManager.Instance.Dalga + 30, 4 + GameManager.Instance.Dalga, 10 * GameManager.Instance.Dalga);
                 dusman.Konum = GameManager.Instance.Yol[0];
                 GameManager.Instance.Dusmanlar.Add(dusman);
                 waveSpawned++;
@@ -422,20 +462,74 @@ namespace KuleSavunmaOyunu
                     centerPen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
                     g.DrawLines(centerPen, GameManager.Instance.Yol);
                 }
+
+                // BAŞLANGIÇ ve BİTİŞ yazıları
+                Point baslangic = GameManager.Instance.Yol[0];
+                Point bitis = GameManager.Instance.Yol[GameManager.Instance.Yol.Length - 1];
+
+                // Başlangıç yazısı (Yeşil, parlak)
+                using (Font f = new Font("Arial", 14, FontStyle.Bold))
+                {
+                    // Glow efekti
+                    using (Brush glowBrush = new SolidBrush(Color.FromArgb(100, 0, 255, 0)))
+                    {
+                        g.DrawString("BAŞLANGIÇ", f, glowBrush, baslangic.X - 42, baslangic.Y - 50);
+                    }
+                    using (Brush textBrush = new SolidBrush(Color.LimeGreen))
+                    {
+                        g.DrawString("BAŞLANGIÇ", f, textBrush, baslangic.X - 40, baslangic.Y - 48);
+                    }
+                    // Ok işareti
+                    using (Pen arrowPen = new Pen(Color.LimeGreen, 3))
+                    {
+                        g.DrawLine(arrowPen, baslangic.X - 20, baslangic.Y - 20, baslangic.X + 10, baslangic.Y);
+                        g.DrawLine(arrowPen, baslangic.X + 10, baslangic.Y, baslangic.X - 5, baslangic.Y + 5);
+                    }
+                }
+
+                // Bitiş yazısı (Kırmızı, parlak)
+                using (Font f = new Font("Arial", 14, FontStyle.Bold))
+                {
+                    // Glow efekti
+                    using (Brush glowBrush = new SolidBrush(Color.FromArgb(100, 255, 0, 0)))
+                    {
+                        g.DrawString("BİTİŞ", f, glowBrush, bitis.X - 32, bitis.Y - 50);
+                    }
+                    using (Brush textBrush = new SolidBrush(Color.Red))
+                    {
+                        g.DrawString("BİTİŞ", f, textBrush, bitis.X - 30, bitis.Y - 48);
+                    }
+                    // Hedef işareti
+                    using (Pen targetPen = new Pen(Color.Red, 2))
+                    {
+                        g.DrawEllipse(targetPen, bitis.X - 15, bitis.Y - 15, 30, 30);
+                        g.DrawEllipse(targetPen, bitis.X - 8, bitis.Y - 8, 16, 16);
+                        using (Brush centerBrush = new SolidBrush(Color.Red))
+                        {
+                            g.FillEllipse(centerBrush, bitis.X - 4, bitis.Y - 4, 8, 8);
+                        }
+                    }
+                }
             }
 
             // Draw Towers
             foreach (var kule in GameManager.Instance.Kuleler)
             {
-        Color rc = GetRangeColor(kule);
-        using (Brush rangeBrush = new SolidBrush(Color.FromArgb(60, rc)))
+        // Menzili sadece mouse üzerindeyken göster
+        bool showRange = (hoveredKule == kule);
+        
+        if (showRange)
         {
-            g.FillEllipse(rangeBrush, kule.Konum.X - kule.Menzil, kule.Konum.Y - kule.Menzil, kule.Menzil * 2, kule.Menzil * 2);
-        }
-        using (Pen rangePen = new Pen(Color.FromArgb(160, rc), 2))
-        {
-            rangePen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
-            g.DrawEllipse(rangePen, kule.Konum.X - kule.Menzil, kule.Konum.Y - kule.Menzil, kule.Menzil * 2, kule.Menzil * 2);
+            Color rc = GetRangeColor(kule);
+            using (Brush rangeBrush = new SolidBrush(Color.FromArgb(60, rc)))
+            {
+                g.FillEllipse(rangeBrush, kule.Konum.X - kule.Menzil, kule.Konum.Y - kule.Menzil, kule.Menzil * 2, kule.Menzil * 2);
+            }
+            using (Pen rangePen = new Pen(Color.FromArgb(160, rc), 2))
+            {
+                rangePen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
+                g.DrawEllipse(rangePen, kule.Konum.X - kule.Menzil, kule.Konum.Y - kule.Menzil, kule.Menzil * 2, kule.Menzil * 2);
+            }
         }
         int towerSize = 56;
         Rectangle baseRect = new Rectangle(kule.Konum.X - towerSize/2, kule.Konum.Y - towerSize/2, towerSize, towerSize);
@@ -532,6 +626,27 @@ namespace KuleSavunmaOyunu
                         }
                     }
                 }
+            // Seviye göstergesi - Yıldızlar
+            using (Font starFont = new Font("Arial", 10, FontStyle.Bold))
+            {
+                string stars = new string('★', kule.Seviye);
+                SizeF starSize = g.MeasureString(stars, starFont);
+                float starX = kule.Konum.X - starSize.Width / 2;
+                float starY = kule.Konum.Y + 28;
+                
+                // Yıldız gölgesi
+                using (Brush shadowBrush = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
+                {
+                    g.DrawString(stars, starFont, shadowBrush, starX + 1, starY + 1);
+                }
+                // Yıldız rengi (seviyeye göre)
+                Color starColor = kule.Seviye == 1 ? Color.Silver : 
+                                  kule.Seviye == 2 ? Color.Gold : Color.Cyan;
+                using (Brush starBrush = new SolidBrush(starColor))
+                {
+                    g.DrawString(stars, starFont, starBrush, starX, starY);
+                }
+            }
             }
 
             // Draw Enemies

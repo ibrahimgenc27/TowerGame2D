@@ -74,5 +74,16 @@ namespace KuleSavunmaOyunu.Helpers
             }
             return false;
         }
+
+        public bool KuleYukselt(Kule kule)
+        {
+            if (kule.YukseltmeYapilabilirMi && Altin >= kule.YukseltmeMaliyeti)
+            {
+                Altin -= kule.YukseltmeMaliyeti;
+                kule.Yukselt();
+                return true;
+            }
+            return false;
+        }
     }
 }

@@ -9,7 +9,7 @@ namespace KuleSavunmaOyunu.Concrete
 {
     public class BuyuKulesi : Kule
     {
-        public BuyuKulesi() : base(fiyat: 200, menzil: 130, hasar: 18, atisHizi: 1500)
+        public BuyuKulesi() : base(fiyat: 200, menzil: 120, hasar: 12, atisHizi: 1800)
         {
         }
 

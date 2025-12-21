@@ -10,7 +10,7 @@ namespace KuleSavunmaOyunu.Concrete
     // Inheritance (10 Points)
     public class OkKulesi : Kule
     {
-        public OkKulesi() : base(fiyat: 100, menzil: 150, hasar: 10, atisHizi: 1000)
+        public OkKulesi() : base(fiyat: 100, menzil: 140, hasar: 8, atisHizi: 1100)
         {
             // Image assignment will be handled in the UI layer or constructor with path
         }
